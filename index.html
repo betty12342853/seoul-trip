@@ -352,7 +352,7 @@ const API_URL="https://script.google.com/macros/s/AKfycbyZy_AwMnfOTvUcLBe7uJdnNg
 const HAS_GAS=!!(window.google&&google.script&&google.script.run);
 let places=[],meta={},readOnly=false,loaded=false,online=HAS_GAS||!!API_URL;
 let view="list",filter="all",dayF="all",selId=null,catTarget=null,editing=null,photoTarget=null,moving=null;
-let busy=false,pending=false,inflight=0;
+let busy=false,pending=false,inflight=0,editSeq=0;
 try{const c=JSON.parse(localStorage.getItem(CACHE));if(c&&Array.isArray(c.places)){places=c.places;meta=c.meta||{}}}catch(e){}
 const cache=()=>{try{localStorage.setItem(CACHE,JSON.stringify({places,meta}))}catch(e){}};
 const byOrder=(a,b)=>(a.order??0)-(b.order??0)||String(a.name).localeCompare(String(b.name));
@@ -379,7 +379,7 @@ function pushPlace(p,geocode){
  }));
 }
 function patchPlace(id,fields,geocode){
- const p=places.find(x=>x.id===id);if(!p)return;Object.assign(p,fields);cache();render();
+ const p=places.find(x=>x.id===id);if(!p)return;editSeq++;Object.assign(p,fields);cache();render();
  pushPlace(p,geocode);
 }
 function setMeta(key,val){
@@ -389,7 +389,10 @@ function setMeta(key,val){
 }
 async function load(){
  if(!online||busy||inflight)return;
- try{const d=await api("getData",ME.email);places=d.places;meta=d.meta||{};loaded=true;cache();setSync("ok","已同步到試算表");render()}
+ const seq=editSeq;
+ try{const d=await api("getData",ME.email);
+  if(seq!==editSeq||inflight||busy){setTimeout(load,1500);return}
+  places=d.places;meta=d.meta||{};loaded=true;cache();setSync("ok","已同步到試算表");render()}
  catch(e){setSync("err","讀取失敗，稍後會再試")}
 }
 
@@ -568,7 +571,7 @@ function endDrag(ok){
   const prev=get(i-1),next=get(i+1),order=prev==null&&next==null?1000:prev==null?next-1000:next==null?prev+1000:(prev+next)/2;
   slot.remove();li.classList.remove("src");
   const p=places.find(x=>x.id===id);
-  if(p&&(p.day!==day||p.order!==order)){patchPlace(id,{day,order});toast(day?`移到 ${dayLabel(day)}`:"移回還沒排")}else render();
+  if(p&&(p.day!==day||p.order!==order)){patchPlace(id,{day,order,planSet:String(Date.now())});toast(day?`移到 ${dayLabel(day)}`:"移回還沒排")}else render();
  }else{slot.remove();li.classList.remove("src");render()}
  if(pending){pending=false;render()}
 }
@@ -618,7 +621,7 @@ const maxOrder=day=>Math.max(0,...places.filter(p=>(p.day||"")===day).map(p=>p.o
 function addPlace(v){
  const id="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  const p={name:v.name,cat:v.cat,region:v.region,area:v.area||"",note:v.note||"",link:v.link||"",tags:v.tags||[],day:v.day||"",order:maxOrder(v.day||"")+1000,created:Date.now()};
- const np={id,...p,photo:v.photo||"",lat:null,lng:null};places.push(np);cache();render();
+ editSeq++;const np={id,...p,photo:v.photo||"",lat:null,lng:null,planSet:v.day?String(Date.now()):""};places.push(np);cache();render();
  return pushPlace(np,true);
 }
 
@@ -657,11 +660,11 @@ $("editForm").addEventListener("submit",e=>{
  if(!v.name)return;
  if(v.cat==="auto")v.cat=ck(editing.cat);
  const rs=$("f-region").value;v.region=rs==="auto"?guessReg(v.name+" "+v.area):rs;
- if(editing){const f={...v},geo=(editing.area||"")!==v.area||editing.region!==v.region||editing.lat==null;if(editing.day!==v.day)f.order=maxOrder(v.day)+1000;patchPlace(editing.id,f,geo)}
+ if(editing){const f={...v},geo=(editing.area||"")!==v.area||editing.region!==v.region||editing.lat==null;if(editing.day!==v.day){f.order=maxOrder(v.day)+1000;f.planSet=String(Date.now())}patchPlace(editing.id,f,geo)}
  close();toast("已更新"+"・"+REG[v.region].s+(v.day?"・"+dayLabel(v.day):""));
 });
 $("delBtn").addEventListener("click",()=>{
- if(!editing)return;const gone={...editing},i=places.indexOf(editing);places.splice(i,1);if(selId===gone.id)selId=null;cache();render();close();
+ if(!editing)return;editSeq++;const gone={...editing},i=places.indexOf(editing);places.splice(i,1);if(selId===gone.id)selId=null;cache();render();close();
  write("p:"+gone.id,()=>api("deletePlace",gone.id,ME.email));
  const t=$("toast");t.textContent="已刪除「"+gone.name+"」 ";
  const u=document.createElement("button");u.textContent="復原";u.style.cssText="background:none;border:0;color:#ffb3c9;font-weight:800;pointer-events:auto;min-height:32px";
@@ -686,19 +689,19 @@ function arrangeUnplanned(){
  let n=0;const dayOf={},used=new Set();
  DAYS.forEach(v=>places.filter(p=>p.day===v).forEach(p=>{used.add(v);const r=p.region||"none";if(r!=="none"){dayOf[r]=dayOf[r]||{};dayOf[r][v]=(dayOf[r][v]||0)+1}}));
  const free=DAYS.slice(1,9).filter(v=>!used.has(v));
- const todo=places.filter(p=>!DAYS.includes(p.day)&&p.region&&p.region!=="none").sort(byOrder);
+ const todo=places.filter(p=>!p.planSet&&!DAYS.includes(p.day)&&p.region&&p.region!=="none").sort(byOrder);
  todo.forEach(p=>{
   let best=dayOf[p.region]?Object.entries(dayOf[p.region]).sort((a,b)=>b[1]-a[1])[0][0]:null;
   if(!best&&free.length){best=free.shift();dayOf[p.region]={};dayOf[p.region][best]=0}
   if(!best)return;
   dayOf[p.region][best]=(dayOf[p.region][best]||0)+1;
-  patchPlace(p.id,{day:best,order:maxOrder(best)+1000});n++;
+  patchPlace(p.id,{day:best,order:maxOrder(best)+1000,planSet:String(Date.now())});n++;
  });
  return n;
 }
 $("autoBtn").addEventListener("click",async()=>{
  const b=$("autoBtn");b.disabled=true;b.textContent="刷新中…";
- try{await syncNaver(true);await load();const cnt=arrangeUnplanned();toast(cnt?"已把 "+cnt+" 個新地點依區域排進行程":"沒有新的地點要排（沒有區域的地點請手動拖曳）")}
+ try{await syncNaver(true);await load();const cnt=arrangeUnplanned();toast(cnt?"已把 "+cnt+" 個新地點依區域排進行程":"沒有新加入的地點要排（之前的行程不會再自動變動）")}
  finally{b.disabled=false;b.textContent="↻ 刷新並排進行程"}
 });
 $("fileIn").addEventListener("change",async e=>{
