@@ -302,17 +302,43 @@ const CATS={
  outdoor:{n:"戶外景點",c:"#2ea37a",t:"#dcf5ea"},snack:{n:"小吃",c:"#d98a12",t:"#fff1d6"},
  other:{n:"其他",c:"#8a7f88",t:"#efe9ec"}
 };
-const REG={
- mapo:{n:"麻浦・延南／弘大",s:"麻浦",c:"#ff8fb1",at:[37.558,126.925],kw:/麻浦|延南|弘大|合井|望遠|上水|新村|마포|연남|홍대|합정|망원|신촌/},
- center:{n:"市中心・鍾路／中區",s:"鍾路",c:"#b48cf0",at:[37.574,126.988],kw:/鍾路|钟路|中區|中区|安國|惠化|明倫|仁寺|三清|景福宮|北村|廣藏|仁王山|明洞|東大門|乙支路|舞鶴|新堂|首爾站|南山|종로|안국|혜화|익선|인사동|삼청|경복궁|광장시장|인왕산|중구|명동|동대문|을지로|신당|서울역/},
- ydp:{n:"汝矣島・永登浦",s:"汝矣島",c:"#6cc3e8",at:[37.521,126.917],kw:/永登浦|汝矣島|영등포|여의도|더현대/},
- yongsan:{n:"龍山・梨泰院／漢南",s:"龍山",c:"#f5b955",at:[37.536,126.992],kw:/龍山|梨泰院|漢南|용산|이태원|한남/},
- seongsu:{n:"聖水・城東",s:"聖水",c:"#7fd3a8",at:[37.544,127.052],kw:/城東|聖水|성수|성동|서울숲/},
- gangnam:{n:"江南・狎鷗亭／新沙",s:"江南",c:"#f59a7a",at:[37.515,127.035],kw:/江南|狎鷗亭|清潭|新沙|三成|강남|압구정|청담|신사|삼성|COEX|코엑스/i},
- songpa:{n:"蠶室・松坡",s:"蠶室",c:"#8fa6f5",at:[37.510,127.100],kw:/松坡|蠶室|樂天世界|송파|잠실|롯데월드|석촌/},
- gangwon:{n:"近郊・江原道",s:"江原道",c:"#5fc4b0",at:null,kw:/江原|江陵|束草|강원|강릉|속초|春川|춘천/},
+const GU_LIST=[
+ ["jongno","鍾路區","鍾路",[37.5800,126.9830],/[钟鍾锺]路[区區]|종로구|安國|안국|仁寺|인사|三清|삼청|北村|북촌|益善|익선|惠化|혜화|景福宮|경복궁|仁王山|인왕산/],
+ ["jung","中區","中區",[37.5620,126.9975],/(?:^|\s|市)中[区區](?:\s|$)|(?:^|\s)중구|明洞|명동|乙支路|을지로|首爾站|서울역|南山|남산/],
+ ["yongsan","龍山區","龍山",[37.5326,126.9905],/[龙龍]山[区區]|용산구|梨泰院|이태원|漢南|한남/],
+ ["seongdong","城東區","城東",[37.5500,127.0400],/城[东東][区區]|성동구|聖水|성수|首爾林|서울숲/],
+ ["gwangjin","廣津區","廣津",[37.5385,127.0823],/[广廣]津[区區]|광진구|建大|건대/],
+ ["dongdaemun","東大門區","東大門",[37.5800,127.0450],/[东東]大[门門][区區]|동대문구/],
+ ["jungnang","中浪區","中浪",[37.6066,127.0927],/中浪[区區]|중랑구/],
+ ["seongbuk","城北區","城北",[37.5894,127.0167],/城北[区區]|성북구/],
+ ["gangbuk","江北區","江北",[37.6396,127.0257],/江北[区區]|강북구/],
+ ["dobong","道峰區","道峰",[37.6688,127.0471],/道峰[区區]|도봉구/],
+ ["nowon","蘆原區","蘆原",[37.6542,127.0568],/[芦蘆]原[区區]|노원구/],
+ ["eunpyeong","恩平區","恩平",[37.6027,126.9291],/恩平[区區]|은평구/],
+ ["seodaemun","西大門區","西大門",[37.5700,126.9400],/西大[门門][区區]|서대문구|新村|신촌/],
+ ["mapo","麻浦區","麻浦",[37.5560,126.9150],/[麻马]浦[区區]|마포구|延南|연남|弘大|홍대|合井|합정|望遠|망원/],
+ ["yangcheon","陽川區","陽川",[37.5170,126.8664],/[阳陽]川[区區]|양천구/],
+ ["gangseo","江西區","江西",[37.5509,126.8495],/江西[区區]|강서구/],
+ ["guro","九老區","九老",[37.4954,126.8874],/九老[区區]|구로구/],
+ ["geumcheon","衿川區","衿川",[37.4569,126.8955],/衿川[区區]|금천구/],
+ ["yeongdeungpo","永登浦區","永登浦",[37.5220,126.9100],/永登浦[区區]|영등포구|汝矣島|여의도/],
+ ["dongjak","銅雀區","銅雀",[37.5050,126.9393],/[铜銅]雀[区區]|동작구/],
+ ["gwanak","冠岳區","冠岳",[37.4784,126.9516],/冠岳[区區]|관악구/],
+ ["seocho","瑞草區","瑞草",[37.4900,127.0200],/瑞草[区區]|서초구/],
+ ["gangnam","江南區","江南",[37.5172,127.0473],/江南[区區]|강남구|狎鷗亭|압구정|清潭|청담|新沙|신사/],
+ ["songpa","松坡區","松坡",[37.5100,127.1000],/松坡[区區]|송파구|蠶室|잠실|樂天世界|롯데월드/],
+ ["gangdong","江東區","江東",[37.5301,127.1238],/江[东東][区區]|강동구/]
+];
+const REG={};
+GU_LIST.forEach(([k,n,sh,at,kw],i)=>{REG[k]={n:n,s:sh,c:`hsl(${(Math.round(i*360/25*7)%360)} 62% 62%)`,at:at,kw:kw}});
+Object.assign(REG,{
+ gangwon:{n:"近郊・江原道",s:"江原道",c:"#5fc4b0",at:null,kw:/江原|강원|江陵|강릉|束草|속초|春川|춘천/},
+ incheon:{n:"近郊・仁川",s:"仁川",c:"#7fb3d5",at:null,kw:/仁川|인천/},
+ gyeonggi:{n:"近郊・京畿道",s:"京畿",c:"#9ccc65",at:null,kw:/京畿|경기|高[阳陽]|고양|一山|일산|水原|수원/},
+ busan:{n:"釜山",s:"釜山",c:"#4fc3f7",at:null,kw:/釜山|부산/},
+ jeju:{n:"濟州",s:"濟州",c:"#ffb74d",at:null,kw:/[济濟]州|제주/},
  none:{n:"還沒決定區域",s:"未定",c:"#c4b3ba",at:null,kw:/$^/}
-};
+});
 const S=q=>"https://map.naver.com/p/search/"+encodeURIComponent(q);
 const DATES=Array.from({length:10},(_,i)=>new Date(2026,11,19+i));
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -327,7 +353,7 @@ const ck=k=>CATS[k]?k:"other";
 const href=p=>/^https:\/\//.test(p.link||"")?p.link:S(p.name+(p.area&&!/找分店|隨便/.test(p.area)?" "+p.area.split(/[／\/]/)[0]:""));
 const photo=u=>/^https:\/\//.test(u||"")?u:"";
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2000)};
-const guessReg=s=>(Object.entries(REG).find(([k,r])=>k!=="none"&&r.kw.test(s))||["none"])[0];
+const guessReg=s=>{const o=["gangwon","incheon","gyeonggi","busan","jeju"].find(k=>REG[k].kw.test(s));if(o)return o;return (Object.entries(REG).find(([k,r])=>k!=="none"&&r.kw.test(s))||["none"])[0]};
 const RULES=[
  ["cafe",/카페|커피|cafe|coffee|베이커리|咖啡|브루|로스터/i],
  ["shop",/올리브영|다이소|백화점|몰|mall|쇼핑|shop|store|아울렛|무신사|購物|百貨|商場|더현대/i],
@@ -686,16 +712,20 @@ $("copyBtn").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText(txt);toast("已複製")}catch(e){$("impText").value=txt;toast("請手動複製文字框內容")}
 });
 function arrangeUnplanned(){
- let n=0;const dayOf={},used=new Set();
- DAYS.forEach(v=>places.filter(p=>p.day===v).forEach(p=>{used.add(v);const r=p.region||"none";if(r!=="none"){dayOf[r]=dayOf[r]||{};dayOf[r][v]=(dayOf[r][v]||0)+1}}));
- const free=DAYS.slice(1,9).filter(v=>!used.has(v));
+ let n=0;const regionDay={},used=new Set(),dayPts={};
+ const pos=positions();
+ const addPt=(d,p)=>{if(pos[p.id])(dayPts[d]=dayPts[d]||[]).push(pos[p.id].ll)};
+ DAYS.forEach(v=>places.filter(p=>p.day===v).forEach(p=>{used.add(v);const r=p.region||"none";if(r!=="none"&&!regionDay[r])regionDay[r]=v;addPt(v,p)}));
+ const POOL=DAYS.slice(1,9);
+ const dist=(a,b)=>{const R=6371000,r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.sqrt(x*x+y*y)*R};
+ const nearest=c=>{let best=null,bd=Infinity;POOL.forEach(x=>{const pts=dayPts[x]||[];if(!c||!pts.length)return;const m=[pts.reduce((s,p)=>s+p[0],0)/pts.length,pts.reduce((s,p)=>s+p[1],0)/pts.length];const dd=dist(c,m);if(dd<bd){bd=dd;best=x}});return{day:best,dist:bd}};
  const todo=places.filter(p=>!p.planSet&&!DAYS.includes(p.day)&&p.region&&p.region!=="none").sort(byOrder);
  todo.forEach(p=>{
-  let best=dayOf[p.region]?Object.entries(dayOf[p.region]).sort((a,b)=>b[1]-a[1])[0][0]:null;
-  if(!best&&free.length){best=free.shift();dayOf[p.region]={};dayOf[p.region][best]=0}
+  let best=regionDay[p.region]||null;
+  if(!best){const c=pos[p.id]?pos[p.id].ll:null,nb=nearest(c),free=POOL.find(x=>!used.has(x));best=(nb.day&&nb.dist<3500)?nb.day:(free||nb.day);}
   if(!best)return;
-  dayOf[p.region][best]=(dayOf[p.region][best]||0)+1;
-  patchPlace(p.id,{day:best,order:maxOrder(best)+1000,planSet:String(Date.now())});n++;
+  regionDay[p.region]=best;used.add(best);addPt(best,p);
+  patchPlace(p.id,{day:best,order:maxOrder(best)+1000,planSet:"a"+Date.now()});n++;
  });
  return n;
 }
