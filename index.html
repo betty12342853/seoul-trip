@@ -223,6 +223,14 @@ a{color:inherit}
 .mbar .go{background:var(--rose);color:#fff}
 .mbar .x{background:#ffffff22;color:#fff}
 .lphint{font-size:13px;color:var(--mute);margin:4px 2px 0}
+.cmts{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:6px}
+.ch{font-size:13.5px;font-weight:800;color:var(--mute)}.ch i{font-style:normal;background:var(--rose2);color:var(--rose);border-radius:99px;padding:0 7px;margin-left:2px}
+.cm{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 8px;align-items:baseline;background:var(--bg);border-radius:14px;padding:7px 10px;font-size:14.5px;font-family:"Noto Sans TC",sans-serif}
+.cm b{font-weight:800;white-space:nowrap}.ct{overflow-wrap:anywhere;white-space:pre-wrap}
+.cm time{font-size:12px;color:var(--mute);white-space:nowrap}
+.cdel{border:0;background:none;color:var(--mute);font-size:13px;min-width:28px;min-height:28px;border-radius:50%}
+.cform{display:flex;gap:6px}.cin{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:9px 14px;font-size:16px;min-width:0}
+.csend{border:0;border-radius:99px;background:var(--rose);color:#fff;font-weight:800;padding:0 16px;min-height:40px}
 </style>
  <div class="h2row"><h2 data-meta="planHead" data-single data-ph="行程標題">每日行程</h2><button class="link" id="autoBtn" data-needwrite>↻ 刷新並排進行程</button></div>
  <p class="sub" data-meta="planSub" data-ph="說明">按住左邊的 ⠿ 拖曳地點換順序或換天；同一區的地點盡量排同一天。</p>
@@ -393,9 +401,9 @@ const HAS_GAS=!!(window.google&&google.script&&google.script.run);
 let places=[],meta={},readOnly=false,loaded=false,online=HAS_GAS||!!API_URL;
 let view="list",filter="all",dayF="all",selId=null,catTarget=null,editing=null,photoTarget=null,moving=null;
 let busy=false,pending=false,inflight=0,editSeq=0;
-let picked=new Set(),selMode=false,lp=null,skipClick=false;
-try{const c=JSON.parse(localStorage.getItem(CACHE));if(c&&Array.isArray(c.places)){places=c.places;meta=c.meta||{}}}catch(e){}
-const cache=()=>{try{localStorage.setItem(CACHE,JSON.stringify({places,meta}))}catch(e){}};
+let picked=new Set(),selMode=false,lp=null,skipClick=false,comments=[];
+try{const c=JSON.parse(localStorage.getItem(CACHE));if(c&&Array.isArray(c.places)){places=c.places;meta=c.meta||{};comments=c.comments||[]}}catch(e){}
+const cache=()=>{try{localStorage.setItem(CACHE,JSON.stringify({places,meta,comments}))}catch(e){}};
 const byOrder=(a,b)=>(a.order??0)-(b.order??0)||String(a.name).localeCompare(String(b.name));
 const setSync=(cls,t)=>{$("sync").className="sync "+cls;$("syncT").textContent=t};
 const api=(fn,...args)=>{
@@ -433,7 +441,7 @@ async function load(){
  const seq=editSeq;
  try{const d=await api("getData",ME.email);
   if(seq!==editSeq||inflight||busy){setTimeout(load,1500);return}
-  places=d.places;meta=d.meta||{};loaded=true;cache();setSync("ok","已同步到試算表");render()}
+  places=d.places;meta=d.meta||{};comments=d.comments||[];loaded=true;cache();setSync("ok","已同步到試算表");render()}
  catch(e){setSync("err","讀取失敗，稍後會再試")}
 }
 
@@ -556,6 +564,15 @@ function renderList(){
   :`<div class="empty">${scope==="mine"&&!scoped().length?"你還沒有新增地點，按下方 ＋ 貼上 Naver 連結就能加入":filter==="cafe"?"咖啡廳還是空的，按下方 ＋ 新增，或貼上清單匯入 ☕":"沒有符合的地點"}</div>`;
 }
 
+/* ---------- day comments ---------- */
+const fmtT=ts=>{const d=new Date(ts);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+function cmtBlock(v){
+ const list=comments.filter(c=>c.day===v);
+ return `<div class="cmts"><div class="ch">💬 留言${list.length?` <i>${(list.length)}</i>`:""}</div>
+ ${list.map(c=>`<div class="cm"><b style="color:${esc(c.byColor||"#8a7f88")}">${esc(c.by)}</b><span class="ct">${esc(c.text)}</span><time>${esc(fmtT(c.ts))}</time>${(c.mine||ME.isAdmin)&&!String(c.id).startsWith("tmp")?`<button class="cdel" data-cdel="${esc(c.id)}" aria-label="刪除留言">✕</button>`:""}</div>`).join("")}
+ <form class="cform" data-cday="${(v)}"><input class="cin" maxlength="500" placeholder="${ME.email?"留言給大家…":"登入後就能留言"}" aria-label="${esc(dayLabel(v))} 的留言"><button class="csend" aria-label="送出留言">送出</button></form></div>`;
+}
+
 /* ---------- plan ---------- */
 function item(p,i){
  const c=CATS[p.cat]||CATS.other;
@@ -574,7 +591,7 @@ function renderPlan(){
    <span class="dt" data-meta="dayTitles.${(v)}" data-single data-ph="寫下今天的主題">${esc((meta.dayTitles||{})[v]||"")}</span>
    <span class="rdots">${hoods.map(h=>`<span style="--r:var(--rose)">${esc(h)}</span>`).join("")}</span></div>
    ${tips.map(r=>`<div class="tip">💡<span data-meta="tips.${(r)}" data-ph="區域小提醒">${esc(meta.tips[r])}</span></div>`).join("")}
-   <ol class="dlist" data-day="${(v)}">${items.map(item).join("")}</ol></section>`}).join("");
+   <ol class="dlist" data-day="${(v)}">${items.map(item).join("")}</ol>${cmtBlock(v)}</section>`}).join("");
  $("dayChips").innerHTML=[["all","全部"],...DAYS.map((v,i)=>[v,`Day ${i+1}・${DATES[i].getMonth()+1}/${DATES[i].getDate()}`]),["none","還沒排"]].map(([v,n])=>{
   const cnt=v==="all"?scoped().length:v==="none"?scoped().filter(p=>!DAYS.includes(p.day)).length:scoped().filter(p=>p.day===v).length;
   return`<button class="chip" data-dayf="${(v)}" aria-pressed="${dayF===v}">${(n)}<i>${(cnt)}</i></button>`}).join("");
@@ -657,6 +674,24 @@ $("mgo").addEventListener("click",()=>{
  toast("已把 "+ids.length+" 個地點移到 "+dayLabel(day));exitSel();
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&selMode)exitSel()});
+
+/* comment events */
+document.addEventListener("focusin",e=>{if(e.target.classList&&e.target.classList.contains("cin"))busy=true});
+document.addEventListener("focusout",e=>{if(e.target.classList&&e.target.classList.contains("cin")){busy=false;setTimeout(()=>{if(pending&&!busy){pending=false;render()}},250)}});
+document.addEventListener("submit",e=>{
+ const f=e.target.closest&&e.target.closest(".cform");if(!f)return;e.preventDefault();
+ if(!ME.email){openLogin();return}
+ const inp=f.querySelector(".cin"),text=inp.value.trim(),day=f.dataset.cday;if(!text)return;
+ const tmp={id:"tmp"+Date.now(),day,by:ME.nickname,byColor:ME.color,text,ts:Date.now(),mine:true};
+ comments.push(tmp);inp.value="";inp.blur();busy=false;editSeq++;render();
+ write("c:"+day,()=>api("addComment",day,text,ME.email).then(c=>{const i=comments.indexOf(tmp);if(c&&i>=0)comments[i]=c;cache();render()}).catch(err=>{comments=comments.filter(x=>x!==tmp);render();throw err}));
+},true);
+document.addEventListener("click",e=>{
+ const b=e.target.closest&&e.target.closest("[data-cdel]");if(!b)return;
+ const id=b.dataset.cdel,c=comments.find(x=>x.id===id);if(!c)return;
+ comments=comments.filter(x=>x!==c);editSeq++;render();
+ write("cd:"+id,()=>api("deleteComment",id,ME.email)).then(ok=>{if(!ok){comments.push(c);render()}});
+});
 
 /* ---------- shell ---------- */
 function countdown(){
