@@ -349,6 +349,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const vars=k=>{const c=CATS[k]||CATS.other;return `--c:${c.c};--t:${c.t}`};
 const rc=k=>(REG[k]||REG.none).c;
+const areaName=p=>p.hood||(REG[p.region]||REG.none).s;
 const ck=k=>CATS[k]?k:"other";
 const href=p=>/^https:\/\//.test(p.link||"")?p.link:S(p.name+(p.area&&!/找分店|隨便/.test(p.area)?" "+p.area.split(/[／\/]/)[0]:""));
 const photo=u=>/^https:\/\//.test(u||"")?u:"";
@@ -520,7 +521,7 @@ function card(p,hl){
   <button class="badge" data-cat="${(id)}" aria-label="改分類：${esc(p.name)}" data-needwrite><svg><use href="#i-${ck(p.cat)}"/></svg></button></div>
   <div>
    <a class="nm" href="${esc(href(p))}" target="_blank" rel="noopener">${esc(p.name)}<svg><use href="#i-ext"/></svg></a>
-   <div class="ar"><span class="rg">${esc(r.s)}</span><span data-pf="${(id)}:area" data-ph="加上地區或地址">${esc(p.area||"")}</span></div>
+   <div class="ar"><span class="rg">${esc(areaName(p))}</span><span data-pf="${(id)}:area" data-ph="加上地區或地址">${esc(p.area||"")}</span></div>
    <p class="nt" data-pf="${(id)}:note" data-ph="寫點備註…">${esc(p.note||"")}</p>
    <div class="tags"><span class="tag day">${esc(dayLabel(p.day))}</span>${(p.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}${p.by?`<span class="by${p.by==="Naver"?" nv":""}" style="${p.byColor&&p.by!=="Naver"?"background:"+esc(p.byColor):""}">${p.by==="Naver"?"N Naver":"👤 "+esc(p.by)}</span>`:""}</div>
    <div class="acts">${hl?`<button class="btn" data-move="${(id)}" data-needwrite><svg><use href="#i-pin"/></svg>移動圖標</button>`:""}${!hl&&positions()[p.id]?`<button class="btn" data-locate="${(id)}"><svg><use href="#i-pin"/></svg>地圖</button>`:""}
@@ -546,18 +547,18 @@ function item(p,i){
  const c=CATS[p.cat]||CATS.other;
  return `<li class="it" data-id="${esc(p.id)}" style="${vars(p.cat)}"><button class="grip" aria-label="拖曳 ${esc(p.name)}" data-needwrite><svg><use href="#i-grip"/></svg></button><span class="n">${i+1}</span>
  <button class="si" data-cat="${esc(p.id)}" aria-label="改分類：${esc(p.name)}">${thumb(p)}</button>
- <div><a class="nm" href="${esc(href(p))}" target="_blank" rel="noopener">${esc(p.name)}<svg><use href="#i-ext"/></svg></a><small>${p.by?"👤"+esc(p.by)+"・":""}${esc(c.n)}・${esc((REG[p.region]||REG.none).s)}${p.note?"・"+esc(p.note):""}</small></div></li>`;
+ <div><a class="nm" href="${esc(href(p))}" target="_blank" rel="noopener">${esc(p.name)}<svg><use href="#i-ext"/></svg></a><small>${p.by?"👤"+esc(p.by)+"・":""}${esc(c.n)}・${esc(areaName(p))}${p.note?"・"+esc(p.note):""}</small></div></li>`;
 }
 function renderPlan(){
  const days=[...DAYS.map(v=>({v,items:scoped().filter(p=>p.day===v).sort(byOrder)})),{v:"",items:scoped().filter(p=>!DAYS.includes(p.day)).sort(byOrder)}];
  $("plan").innerHTML=days.map(({v,items})=>{
-  const regs=[...new Set(items.map(p=>p.region||"none"))];
+  const regs=[...new Set(items.map(p=>p.region||"none"))];const hoods=[...new Set(items.map(p=>p.hood||(REG[p.region]||REG.none).s))];
   const tips=regs.filter(r=>meta.tips&&meta.tips[r]&&v);
   if(!v)return`<section class="daycard unp" style="grid-column:1/-1"><div class="dh"><span class="dn" style="background:var(--mute)">待排</span><span class="dd">還沒排的地點</span><span class="dt sub">${items.length} 個・拖到上面的日子裡</span></div><ol class="dlist" data-day="">${items.map(item).join("")}</ol></section>`;
   const i=DAYS.indexOf(v),d=DATES[i];
   return`<section class="daycard" data-dc="${(v)}"><div class="dh"><span class="dn">Day ${i+1}</span><span class="dd">${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）</span>
    <span class="dt" data-meta="dayTitles.${(v)}" data-single data-ph="寫下今天的主題">${esc((meta.dayTitles||{})[v]||"")}</span>
-   <span class="rdots">${regs.map(r=>`<span style="--r:${rc(r)}">${esc((REG[r]||REG.none).s)}</span>`).join("")}</span></div>
+   <span class="rdots">${hoods.map(h=>`<span style="--r:var(--rose)">${esc(h)}</span>`).join("")}</span></div>
    ${tips.map(r=>`<div class="tip">💡<span data-meta="tips.${(r)}" data-ph="區域小提醒">${esc(meta.tips[r])}</span></div>`).join("")}
    <ol class="dlist" data-day="${(v)}">${items.map(item).join("")}</ol></section>`}).join("");
  $("dayChips").innerHTML=[["all","全部"],...DAYS.map((v,i)=>[v,`Day ${i+1}・${DATES[i].getMonth()+1}/${DATES[i].getDate()}`]),["none","還沒排"]].map(([v,n])=>{
@@ -686,7 +687,7 @@ $("editForm").addEventListener("submit",e=>{
  if(!v.name)return;
  if(v.cat==="auto")v.cat=ck(editing.cat);
  const rs=$("f-region").value;v.region=rs==="auto"?guessReg(v.name+" "+v.area):rs;
- if(editing){const f={...v},geo=(editing.area||"")!==v.area||editing.region!==v.region||editing.lat==null;if(editing.day!==v.day){f.order=maxOrder(v.day)+1000;f.planSet=String(Date.now())}patchPlace(editing.id,f,geo)}
+ if(editing){const NVL=/^https:\/\/([\w-]+\.)*(naver\.me|naver\.com)\//;const relink=v.link&&NVL.test(v.link)&&v.link!==(editing.link||"");const f={...v},geo=!relink&&((editing.area||"")!==v.area||editing.region!==v.region||editing.lat==null);if(relink){delete f.area;delete f.region}if(editing.day!==v.day){f.order=maxOrder(v.day)+1000;f.planSet=String(Date.now())}patchPlace(editing.id,f,geo);if(relink)relinkViaNaver(editing.id,v.link)}
  close();toast("已更新"+"・"+REG[v.region].s+(v.day?"・"+dayLabel(v.day):""));
 });
 $("delBtn").addEventListener("click",()=>{
@@ -715,16 +716,17 @@ function arrangeUnplanned(){
  let n=0;const regionDay={},used=new Set(),dayPts={};
  const pos=positions();
  const addPt=(d,p)=>{if(pos[p.id])(dayPts[d]=dayPts[d]||[]).push(pos[p.id].ll)};
- DAYS.forEach(v=>places.filter(p=>p.day===v).forEach(p=>{used.add(v);const r=p.region||"none";if(r!=="none"&&!regionDay[r])regionDay[r]=v;addPt(v,p)}));
+ const gk=p=>p.hood||(p.region&&p.region!=="none"?p.region:"");
+ DAYS.forEach(v=>places.filter(p=>p.day===v).forEach(p=>{used.add(v);const r=gk(p);if(r&&!regionDay[r])regionDay[r]=v;addPt(v,p)}));
  const POOL=DAYS.slice(1,9);
  const dist=(a,b)=>{const R=6371000,r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.sqrt(x*x+y*y)*R};
  const nearest=c=>{let best=null,bd=Infinity;POOL.forEach(x=>{const pts=dayPts[x]||[];if(!c||!pts.length)return;const m=[pts.reduce((s,p)=>s+p[0],0)/pts.length,pts.reduce((s,p)=>s+p[1],0)/pts.length];const dd=dist(c,m);if(dd<bd){bd=dd;best=x}});return{day:best,dist:bd}};
- const todo=places.filter(p=>!p.planSet&&!DAYS.includes(p.day)&&p.region&&p.region!=="none").sort(byOrder);
+ const todo=places.filter(p=>!p.planSet&&!DAYS.includes(p.day)&&gk(p)).sort(byOrder);
  todo.forEach(p=>{
-  let best=regionDay[p.region]||null;
-  if(!best){const c=pos[p.id]?pos[p.id].ll:null,nb=nearest(c),free=POOL.find(x=>!used.has(x));best=(nb.day&&nb.dist<3500)?nb.day:(free||nb.day);}
+  let best=regionDay[gk(p)]||null;
+  if(!best){const c=pos[p.id]?pos[p.id].ll:null,nb=nearest(c),free=POOL.find(x=>!used.has(x));best=(nb.day&&nb.dist<2000)?nb.day:(free||nb.day);}
   if(!best)return;
-  regionDay[p.region]=best;used.add(best);addPt(best,p);
+  regionDay[gk(p)]=best;used.add(best);addPt(best,p);
   patchPlace(p.id,{day:best,order:maxOrder(best)+1000,planSet:"a"+Date.now()});n++;
  });
  return n;
@@ -752,6 +754,17 @@ function addViaNaver(input){
   if(r.exists)toast("「"+r.place.name+"」已經在清單裡了");
   else toast("已加入「"+r.place.name+"」・"+(CATS[r.place.cat]||CATS.other).n+"・"+(REG[r.place.region]||REG.none).s+(r.place.lat==null?"（找不到位置，可在地圖上手動放）":""));
   selId=r.place.id;return load();
+ }));
+}
+
+/* ---------- relink: new Naver URL -> move pin ---------- */
+function relinkViaNaver(id,link){
+ toast("從 Naver 讀取新地址…");
+ return write("p:"+id,()=>api("relinkNaver",id,link,ME.email).then(r=>{
+  if(!r||!r.place)return;
+  const p=places.find(x=>x.id===id);if(p){Object.assign(p,r.place);cache();render()}
+  toast(r.moved?"已依 Naver 地址移動到「"+(r.place.hood||(REG[r.place.region]||REG.none).s)+"」":"已更新連結，但 Naver 暫時讀不到座標，稍後同步會再補");
+  if(r.moved&&r.place.lat!=null)try{selId=id;lmap.setView([r.place.lat,r.place.lng],16)}catch(e){}
  }));
 }
 
